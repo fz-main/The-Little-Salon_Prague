@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>The Little Salon Praha — Bespoke Nail Architecture & Lash Studio</title>
+<meta name="description" content="The Little Salon Praha — Bespoke Nail Architecture, Lash & Brow Studio. Vinohrady, Prague."/>
+
+<!-- Three.js r128 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- GSAP + ScrollTrigger -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Tenor+Sans&family=Unbounded:wght@200;300;400&display=swap" rel="stylesheet"/>
+
+<style>
+  :root {
+    --rose:    #e8bfaa;
+    --rose-dk: #c9977a;
+    --cream:   #faf6f2;
+    --ink:     #0e0b09;
+    --ink2:    #1a1410;
+    --gold:    #d4a96a;
+    --glass:   rgba(250,246,242,0.06);
+    --border:  rgba(232,191,170,0.18);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    scroll-behavior: auto;
+    overflow-x: hidden;
+  }
+  body {
+    background: var(--ink);
+    color: var(--cream);
+    font-family: 'Tenor Sans', sans-serif;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── CANVAS ───────────────────────────────────── */
+  #canvas-container {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ── PARTICLE CANVAS ─────────────────────────── */
+  #particle-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  /* ── NOISE OVERLAY ────────────────────────────── */
+  #noise {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 256px;
+  }
+
+  /* ── NAVBAR ───────────────────────────────────── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.6rem 3rem;
+    background: rgba(14,11,9,0.55);
+    backdrop-filter: blur(22px) saturate(1.4);
+    -webkit-backdrop-filter: blur(22px) saturate(1.4);
+    border-bottom: 1px solid var(--border);
+    transition: padding .4s ease;
+  }
+  nav.scrolled { padding: 1rem 3rem; }
+
+  .nav-logo {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 200;
+    font-size: .72rem;
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    color: var(--rose);
+    text-decoration: none;
+    line-height: 1.5;
+  }
+  .nav-logo span {
+    display: block;
+    font-size: .55rem;
+    letter-spacing: .38em;
+    color: rgba(232,191,170,0.5);
+    margin-top: .15rem;
+  }
+
+  .lang-switcher {
+    display: flex;
+    gap: .4rem;
+    align-items: center;
+  }
+  .lang-btn {
+    background: none;
+    border: 1px solid transparent;
+    color: rgba(232,191,170,0.5);
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: .68rem;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    padding: .28rem .6rem;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all .25s;
+  }
+  .lang-btn:hover, .lang-btn.active {
+    color: var(--rose);
+    border-color: var(--border);
+    background: var(--glass);
+  }
+
+  /* ── MAIN LAYOUT ──────────────────────────────── */
+  main { position: relative; z-index: 10; }
+
+  /* ── HERO ─────────────────────────────────────── */
+  #hero {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 300;
+    font-size: .6rem;
+    letter-spacing: .5em;
+    text-transform: uppercase;
+    color: var(--rose-dk);
+    margin-bottom: 2.5rem;
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  .hero-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: clamp(3.5rem, 9vw, 8.5rem);
+    line-height: .96;
+    letter-spacing: -.01em;
+    color: var(--cream);
+    opacity: 0;
+    transform: translateY(24px);
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .hero-title em {
+    font-style: italic;
+    color: var(--rose);
+  }
+  .hero-sub {
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: .78rem;
+    letter-spacing: .32em;
+    text-transform: uppercase;
+    color: rgba(250,246,242,0.4);
+    margin-top: 2.4rem;
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  .hero-cta {
+    margin-top: 3.5rem;
+    display: flex;
+    gap: 1.4rem;
+    align-items: center;
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .85rem 2.2rem;
+    background: linear-gradient(135deg, var(--rose-dk), var(--rose));
+    color: var(--ink);
+    font-family: 'Unbounded', sans-serif;
+    font-size: .6rem;
+    font-weight: 400;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 2px;
+    transition: opacity .3s;
+  }
+  .btn-primary:hover { opacity: .82; }
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .85rem 2rem;
+    border: 1px solid var(--border);
+    color: var(--rose);
+    font-family: 'Unbounded', sans-serif;
+    font-size: .6rem;
+    font-weight: 300;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 2px;
+    background: var(--glass);
+    backdrop-filter: blur(10px);
+    transition: background .3s, border-color .3s;
+  }
+  .btn-ghost:hover {
+    background: rgba(232,191,170,0.08);
+    border-color: rgba(232,191,170,0.4);
+  }
+
+  .scroll-indicator {
+    position: absolute;
+    bottom: 2.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .6rem;
+    opacity: 0;
+  }
+  .scroll-indicator span {
+    font-family: 'Unbounded', sans-serif;
+    font-size: .45rem;
+    letter-spacing: .4em;
+    text-transform: uppercase;
+    color: rgba(232,191,170,0.35);
+  }
+  .scroll-line {
+    width: 1px;
+    height: 44px;
+    background: linear-gradient(to bottom, var(--rose-dk), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+  @keyframes scrollPulse {
+    0%,100% { opacity: .3; transform: scaleY(1); }
+    50% { opacity: 1; transform: scaleY(1.1); }
+  }
+
+  /* ── SECTION COMMON ───────────────────────────── */
+  section { position: relative; }
+
+  .section-label {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 300;
+    font-size: .52rem;
+    letter-spacing: .44em;
+    text-transform: uppercase;
+    color: var(--rose-dk);
+    margin-bottom: 1rem;
+  }
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: clamp(2.2rem, 5vw, 4.5rem);
+    line-height: 1.05;
+    color: var(--cream);
+  }
+  .section-title em { font-style: italic; color: var(--rose); }
+
+  /* ── MARQUEE BAND ─────────────────────────────── */
+  .marquee-band {
+    overflow: hidden;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: .9rem 0;
+    background: rgba(232,191,170,0.03);
+    position: relative;
+    z-index: 20;
+  }
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee 28s linear infinite;
+  }
+  .marquee-track span {
+    font-family: 'Unbounded', sans-serif;
+    font-size: .55rem;
+    font-weight: 200;
+    letter-spacing: .35em;
+    text-transform: uppercase;
+    color: rgba(232,191,170,0.38);
+    padding: 0 2.4rem;
+    white-space: nowrap;
+  }
+  .marquee-track span.sep {
+    color: var(--rose-dk);
+    letter-spacing: 0;
+    padding: 0 1rem;
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* ── DIAGONAL DATA PULSES ─────────────────────── */
+  .diagonal-data {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 5;
+    overflow: hidden;
+  }
+  .data-pulse {
+    position: absolute;
+    font-family: 'Unbounded', sans-serif;
+    font-size: .42rem;
+    font-weight: 300;
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    color: var(--rose-dk);
+    opacity: 0;
+    white-space: nowrap;
+    text-shadow: 0 0 12px rgba(201,151,122,0.9);
+  }
+
+  /* ── SERVICES / BENTO ─────────────────────────── */
+  #services {
+    min-height: 100vh;
+    padding: 8rem 3rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  #services-header {
+    text-align: center;
+    margin-bottom: 5rem;
+  }
+  #bento-wrapper {
+    width: 100%;
+    max-width: 1120px;
+  }
+  .bento-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: auto auto;
+    gap: 1.4rem;
+    width: 100%;
+  }
+  @media (max-width: 900px) {
+    .bento-grid { grid-template-columns: 1fr; }
+  }
+
+  .bento-card {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2.8rem 2.4rem 2.6rem;
+    background: rgba(14,11,9,0.7);
+    backdrop-filter: blur(24px);
+    overflow: hidden;
+    cursor: default;
+    transform-style: preserve-3d;
+    transition: border-color .4s;
+    will-change: transform;
+  }
+  .bento-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 30% 30%, rgba(232,191,170,0.06), transparent 70%);
+    pointer-events: none;
+  }
+  .bento-card:hover { border-color: rgba(232,191,170,0.36); }
+
+  .bento-card.featured {
+    grid-column: span 2;
+    padding: 3.4rem 3rem;
+  }
+
+  .bento-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 5.5rem;
+    font-weight: 300;
+    color: rgba(232,191,170,0.08);
+    line-height: 1;
+    position: absolute;
+    top: 1rem; right: 1.4rem;
+    pointer-events: none;
+    user-select: none;
+  }
+  .bento-icon {
+    font-size: 1.5rem;
+    margin-bottom: 1.4rem;
+    display: block;
+  }
+  .bento-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 400;
+    font-size: 1.55rem;
+    color: var(--cream);
+    margin-bottom: 1rem;
+    line-height: 1.2;
+  }
+  .bento-desc {
+    font-size: .78rem;
+    line-height: 1.8;
+    color: rgba(250,246,242,0.48);
+    filter: blur(4px);
+    transition: filter .5s ease;
+    will-change: filter;
+  }
+  .bento-card:hover .bento-desc { filter: blur(0); }
+
+  .bento-price {
+    margin-top: 1.6rem;
+    font-family: 'Unbounded', sans-serif;
+    font-size: .55rem;
+    font-weight: 300;
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    color: var(--rose-dk);
+  }
+  .bento-tags {
+    margin-top: 1.2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+  .bento-tag {
+    font-family: 'Unbounded', sans-serif;
+    font-size: .44rem;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    padding: .25rem .7rem;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: rgba(232,191,170,0.55);
+  }
+
+  /* ── SPECIALISTS ──────────────────────────────── */
+  #specialists {
+    padding: 8rem 3rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  #specialists-header {
+    margin-bottom: 5rem;
+  }
+
+  .specialist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 2rem;
+  }
+
+  .specialist-card {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    background: rgba(14,11,9,0.5);
+    backdrop-filter: blur(16px);
+    transition: transform .4s ease, border-color .4s;
+  }
+  .specialist-card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(232,191,170,0.36);
+  }
+
+  .specialist-avatar {
+    width: 100%;
+    aspect-ratio: 3/3.5;
+    background: linear-gradient(160deg, rgba(232,191,170,0.12), rgba(14,11,9,0.6));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .specialist-avatar::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 60%;
+    background: linear-gradient(to top, var(--ink2), transparent);
+  }
+  .specialist-initials {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 5rem;
+    font-weight: 300;
+    color: rgba(232,191,170,0.25);
+    letter-spacing: .1em;
+    position: relative;
+    z-index: 1;
+  }
+
+  .specialist-info {
+    padding: 1.8rem 1.8rem 2rem;
+  }
+  .specialist-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.45rem;
+    font-weight: 400;
+    color: var(--cream);
+    margin-bottom: .4rem;
+  }
+  .specialist-role {
+    font-family: 'Unbounded', sans-serif;
+    font-size: .5rem;
+    font-weight: 300;
+    letter-spacing: .3em;
+    text-transform: uppercase;
+    color: var(--rose-dk);
+    margin-bottom: 1rem;
+  }
+  .specialist-bio {
+    font-size: .78rem;
+    line-height: 1.8;
+    color: rgba(250,246,242,0.45);
+    margin-bottom: 1.4rem;
+  }
+  .specialist-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+  }
+  .skill-pill {
+    font-family: 'Unbounded', sans-serif;
+    font-size: .42rem;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    padding: .22rem .65rem;
+    background: rgba(232,191,170,0.07);
+    border: 1px solid rgba(232,191,170,0.14);
+    border-radius: 20px;
+    color: rgba(232,191,170,0.6);
+  }
+
+  /* ── MAP SECTION ──────────────────────────────── */
+  #location {
+    padding: 8rem 3rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  #location-header { margin-bottom: 4rem; }
+
+  .location-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 3rem;
+    align-items: start;
+  }
+  @media (max-width: 760px) {
+    .location-grid { grid-template-columns: 1fr; }
+    nav { padding: 1rem 1.4rem; }
+    #services, #specialists, #location { padding: 5rem 1.4rem; }
+    .bento-card.featured { grid-column: span 1; }
+  }
+
+  .location-details {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .location-item {
+    border-left: 1px solid var(--border);
+    padding-left: 1.4rem;
+  }
+  .location-item-label {
+    font-family: 'Unbounded', sans-serif;
+    font-size: .5rem;
+    font-weight: 300;
+    letter-spacing: .32em;
+    text-transform: uppercase;
+    color: var(--rose-dk);
+    margin-bottom: .6rem;
+  }
+  .location-item-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.25rem;
+    font-weight: 300;
+    color: var(--cream);
+    line-height: 1.4;
+  }
+  .location-item-sub {
+    font-size: .75rem;
+    color: rgba(250,246,242,0.4);
+    margin-top: .3rem;
+    line-height: 1.6;
+  }
+
+  .map-container {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+  .map-container iframe {
+    width: 100%;
+    height: 420px;
+    display: block;
+    filter: invert(1) hue-rotate(180deg) saturate(.85) brightness(.9);
+    border: none;
+  }
+  .map-overlay-label {
+    position: absolute;
+    top: 1rem; left: 1rem;
+    background: rgba(14,11,9,0.85);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: .5rem .9rem;
+    font-family: 'Unbounded', sans-serif;
+    font-size: .48rem;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--rose);
+    backdrop-filter: blur(10px);
+  }
+
+  /* ── FOOTER ───────────────────────────────────── */
+  footer {
+    padding: 5rem 3rem 3rem;
+    border-top: 1px solid var(--border);
+    position: relative;
+    z-index: 20;
+  }
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1.8fr 1fr 1fr 1fr;
+    gap: 3rem;
+    max-width: 1200px;
+    margin: 0 auto 4rem;
+  }
+  @media (max-width: 760px) {
+    .footer-grid { grid-template-columns: 1fr 1fr; gap: 2rem; }
+  }
+
+  .footer-brand {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 200;
+    font-size: .75rem;
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    color: var(--rose);
+    margin-bottom: .8rem;
+    display: block;
+  }
+  .footer-tagline {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    color: rgba(250,246,242,0.4);
+    line-height: 1.5;
+    margin-bottom: 1.6rem;
+  }
+  .footer-social {
+    display: flex;
+    gap: .7rem;
+  }
+  .social-link {
+    width: 36px; height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(232,191,170,0.5);
+    font-size: .75rem;
+    text-decoration: none;
+    transition: all .25s;
+  }
+  .social-link:hover {
+    background: var(--glass);
+    border-color: rgba(232,191,170,0.38);
+    color: var(--rose);
+  }
+
+  .footer-col-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: .5rem;
+    font-weight: 300;
+    letter-spacing: .32em;
+    text-transform: uppercase;
+    color: var(--rose-dk);
+    margin-bottom: 1.4rem;
+  }
+  .footer-links {
+    display: flex;
+    flex-direction: column;
+    gap: .7rem;
+    list-style: none;
+  }
+  .footer-links a {
+    font-size: .78rem;
+    color: rgba(250,246,242,0.4);
+    text-decoration: none;
+    transition: color .25s;
+    line-height: 1.5;
+  }
+  .footer-links a:hover { color: var(--rose); }
+
+  .footer-bottom {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-top: 2rem;
+    border-top: 1px solid rgba(232,191,170,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .footer-copy {
+    font-size: .68rem;
+    color: rgba(250,246,242,0.2);
+    letter-spacing: .08em;
+  }
+  .footer-prague {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: .88rem;
+    color: rgba(232,191,170,0.25);
+  }
+
+  /* ── WIREFRAME MODE OVERLAY ───────────────────── */
+  #matrix-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(201,151,122,0.04) 0%, transparent 72%);
+    opacity: 0;
+  }
+
+  /* ── REVEAL ANIMATION CLASSES ─────────────────── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- CANVAS CONTAINER (Three.js) -->
+<div id="canvas-container"></div>
+
+<!-- PARTICLE CANVAS (2D diagonal lines) -->
+<canvas id="particle-canvas"></canvas>
+
+<!-- DIAGONAL DATA PULSES -->
+<div class="diagonal-data" id="diagonal-data">
+  <div class="data-pulse" id="dp1">BOUTIQUE_NAILS</div>
+  <div class="data-pulse" id="dp2">LASH_LIFT</div>
+  <div class="data-pulse" id="dp3">BROW_MAPPING</div>
+  <div class="data-pulse" id="dp4">LITTLE_SALON_PRAGUE</div>
+  <div class="data-pulse" id="dp5">NAIL_ARCHITECTURE</div>
+  <div class="data-pulse" id="dp6">VINOHRADY</div>
+</div>
+
+<!-- MATRIX OVERLAY -->
+<div id="matrix-overlay"></div>
+
+<!-- NOISE -->
+<div id="noise"></div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- NAVBAR -->
+<nav id="navbar">
+  <a href="#hero" class="nav-logo">
+    The Little Salon
+    <span>Praha · Nail Architecture · Lash & Brow</span>
+  </a>
+  <div class="lang-switcher">
+    <button class="lang-btn active" data-lang="en">EN</button>
+    <button class="lang-btn" data-lang="cz">CZ</button>
+    <button class="lang-btn" data-lang="ru">RU</button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════ -->
+<main>
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="hero-eyebrow" id="hero-eyebrow">Vinohrady · Praha · Est. 2019</div>
+    <h1 class="hero-title" id="hero-title">
+      <em>The Little</em><br/>Salon Praha
+    </h1>
+    <p class="hero-sub" id="hero-sub">Bespoke Nail Architecture · Lash & Brow Studio</p>
+    <div class="hero-cta" id="hero-cta">
+      <a href="https://www.instagram.com/thelittlesalon.prague" target="_blank" class="btn-primary">Book Now</a>
+      <a href="#services" class="btn-ghost">Explore Services</a>
+    </div>
+    <div class="scroll-indicator" id="scroll-indicator">
+      <div class="scroll-line"></div>
+      <span>Scroll</span>
+    </div>
+  </section>
+
+  <!-- MARQUEE -->
+  <div class="marquee-band">
+    <div class="marquee-track" id="marquee-track">
+      <span>Nail Architecture</span><span class="sep">◆</span>
+      <span>Lash Lamination</span><span class="sep">◆</span>
+      <span>Brow Mapping</span><span class="sep">◆</span>
+      <span>Gel Extensions</span><span class="sep">◆</span>
+      <span>Lash Lift & Tint</span><span class="sep">◆</span>
+      <span>Brow Lamination</span><span class="sep">◆</span>
+      <span>Russian Volume</span><span class="sep">◆</span>
+      <span>Nail Artistry</span><span class="sep">◆</span>
+      <span>Praha · Vinohrady</span><span class="sep">◆</span>
+      <!-- duplicate for seamless loop -->
+      <span>Nail Architecture</span><span class="sep">◆</span>
+      <span>Lash Lamination</span><span class="sep">◆</span>
+      <span>Brow Mapping</span><span class="sep">◆</span>
+      <span>Gel Extensions</span><span class="sep">◆</span>
+      <span>Lash Lift & Tint</span><span class="sep">◆</span>
+      <span>Brow Lamination</span><span class="sep">◆</span>
+      <span>Russian Volume</span><span class="sep">◆</span>
+      <span>Nail Artistry</span><span class="sep">◆</span>
+      <span>Praha · Vinohrady</span><span class="sep">◆</span>
+    </div>
+  </div>
+
+  <!-- SERVICES -->
+  <section id="services">
+    <div id="services-header">
+      <p class="section-label reveal">Our Craft</p>
+      <h2 class="section-title reveal">
+        Architecture of <em>Beauty</em>
+      </h2>
+    </div>
+    <div id="bento-wrapper">
+      <div class="bento-grid" id="bento-grid">
+
+        <!-- Card 1: Nail Architecture (featured) -->
+        <div class="bento-card featured reveal" id="bc1" data-tilt>
+          <span class="bento-num">01</span>
+          <span class="bento-icon">◈</span>
+          <h3 class="bento-title" data-i18n="nail_title">Bespoke Nail Architecture</h3>
+          <p class="bento-desc" data-i18n="nail_desc">Every set is a precisely engineered composition. We analyze nail structure, curvature and lifestyle to design a bespoke silhouette — from razor-edge stilettos to sculpted squovals. Hard gel, acrygel and polygel extensions built with architectural precision and finished to a flawless mirror edge.</p>
+          <div class="bento-price" data-i18n="nail_price">From 1,400 CZK · 90–150 min</div>
+          <div class="bento-tags">
+            <span class="bento-tag">Hard Gel</span>
+            <span class="bento-tag">Acrygel</span>
+            <span class="bento-tag">Nail Art</span>
+            <span class="bento-tag">Gel Polish</span>
+            <span class="bento-tag">3D Design</span>
+          </div>
+        </div>
+
+        <!-- Card 2: Lash -->
+        <div class="bento-card reveal" id="bc2" data-tilt>
+          <span class="bento-num">02</span>
+          <span class="bento-icon">◇</span>
+          <h3 class="bento-title" data-i18n="lash_title">Lash Lamination & Art</h3>
+          <p class="bento-desc" data-i18n="lash_desc">Russian volume, classic lash extensions and lash lift crafted with surgical precision. Each lash is placed individually to match your eye shape, creating a custom curl, depth and drama that lasts.</p>
+          <div class="bento-price" data-i18n="lash_price">From 900 CZK · 60–120 min</div>
+          <div class="bento-tags">
+            <span class="bento-tag">Russian Volume</span>
+            <span class="bento-tag">Lash Lift</span>
+            <span class="bento-tag">Classic Set</span>
+          </div>
+        </div>
+
+        <!-- Card 3: Brow -->
+        <div class="bento-card reveal" id="bc3" data-tilt>
+          <span class="bento-num">03</span>
+          <span class="bento-icon">◉</span>
+          <h3 class="bento-title" data-i18n="brow_title">Premium Brow Mapping</h3>
+          <p class="bento-desc" data-i18n="brow_desc">Facial geometry analysis leads every brow session. We map the ideal arch using golden-ratio measurements, then laminate, tint, and shape into a frame that elevates the entire face.</p>
+          <div class="bento-price" data-i18n="brow_price">From 650 CZK · 45–75 min</div>
+          <div class="bento-tags">
+            <span class="bento-tag">Lamination</span>
+            <span class="bento-tag">Tint</span>
+            <span class="bento-tag">Mapping</span>
+          </div>
+        </div>
+
+        <!-- Card 4: Combos -->
+        <div class="bento-card reveal" id="bc4" data-tilt>
+          <span class="bento-num">04</span>
+          <span class="bento-icon">⬡</span>
+          <h3 class="bento-title" data-i18n="combo_title">Full Glam Packages</h3>
+          <p class="bento-desc" data-i18n="combo_desc">Combine nails, lashes and brows into a curated full-look session. The ultimate studio experience — tea, music and complete transformation under one boutique roof.</p>
+          <div class="bento-price" data-i18n="combo_price">From 2,400 CZK · Full day</div>
+          <div class="bento-tags">
+            <span class="bento-tag">Bundle</span>
+            <span class="bento-tag">VIP</span>
+          </div>
+        </div>
+
+        <!-- Card 5: Nail Art -->
+        <div class="bento-card reveal" id="bc5" data-tilt>
+          <span class="bento-num">05</span>
+          <span class="bento-icon">✦</span>
+          <h3 class="bento-title" data-i18n="art_title">Nail Art & Embellishment</h3>
+          <p class="bento-desc" data-i18n="art_desc">Freehand painting, chrome powders, foils, Swarovski crystals and 3D sculpted elements. Seasonal collections and bespoke art commissions welcome.</p>
+          <div class="bento-price" data-i18n="art_price">From 200 CZK / nail</div>
+          <div class="bento-tags">
+            <span class="bento-tag">Chrome</span>
+            <span class="bento-tag">3D Art</span>
+            <span class="bento-tag">Crystals</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- SPECIALISTS -->
+  <section id="specialists">
+    <div id="specialists-header">
+      <p class="section-label reveal">Meet the Team</p>
+      <h2 class="section-title reveal">The <em>Artisans</em></h2>
+    </div>
+    <div class="specialist-grid">
+
+      <div class="specialist-card reveal">
+        <div class="specialist-avatar">
+          <div class="specialist-initials">K.N.</div>
+        </div>
+        <div class="specialist-info">
+          <h3 class="specialist-name">Kristýna Nováková</h3>
+          <p class="specialist-role" data-i18n="spec1_role">Lead Nail Architect · Founder</p>
+          <p class="specialist-bio" data-i18n="spec1_bio">With over 8 years in bespoke nail sculpture, Kristýna founded The Little Salon as a response to the city's lack of true precision nail artistry. Trained in Seoul and Milan, she brings a sharp architectural sensibility to every set she builds. Her specialty is ultra-thin hard gel with editorial finishes.</p>
+          <div class="specialist-skills">
+            <span class="skill-pill">Hard Gel</span>
+            <span class="skill-pill">Nail Art</span>
+            <span class="skill-pill">3D Sculpture</span>
+            <span class="skill-pill">Chrome</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="specialist-card reveal">
+        <div class="specialist-avatar">
+          <div class="specialist-initials">A.P.</div>
+        </div>
+        <div class="specialist-info">
+          <h3 class="specialist-name">Anna Procházková</h3>
+          <p class="specialist-role" data-i18n="spec2_role">Senior Lash Technician</p>
+          <p class="specialist-bio" data-i18n="spec2_bio">Anna specializes in Russian volume and mega-volume lash sets with a trademark soft fan technique that creates maximum density without weight. Six years of lash artistry refined across Prague and Vienna studios. Certified in lash lift and tint for the most natural transformations.</p>
+          <div class="specialist-skills">
+            <span class="skill-pill">Russian Volume</span>
+            <span class="skill-pill">Mega Volume</span>
+            <span class="skill-pill">Lash Lift</span>
+            <span class="skill-pill">Classic</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="specialist-card reveal">
+        <div class="specialist-avatar">
+          <div class="specialist-initials">M.S.</div>
+        </div>
+        <div class="specialist-info">
+          <h3 class="specialist-name">Martina Šimková</h3>
+          <p class="specialist-role" data-i18n="spec3_role">Brow Mapping Specialist</p>
+          <p class="specialist-bio" data-i18n="spec3_bio">Martina's approach to brows is deeply analytical — she uses geometric face mapping and phrenological principles to design arches that balance and elevate each client's unique structure. Master of brow lamination and hybrid tinting techniques for every hair type and tone.</p>
+          <div class="specialist-skills">
+            <span class="skill-pill">Brow Mapping</span>
+            <span class="skill-pill">Lamination</span>
+            <span class="skill-pill">Tint</span>
+            <span class="skill-pill">Wax</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- LOCATION -->
+  <section id="location">
+    <div id="location-header">
+      <p class="section-label reveal">Find Us</p>
+      <h2 class="section-title reveal">Vinohrady, <em>Praha</em></h2>
+    </div>
+    <div class="location-grid">
+      <div class="location-details">
+        <div class="location-item reveal">
+          <p class="location-item-label">Address</p>
+          <p class="location-item-value">Slezská 844/23<br/>130 00, Praha 3 — Vinohrady</p>
+          <p class="location-item-sub">Near Náměstí Míru · Metro A</p>
+        </div>
+        <div class="location-item reveal">
+          <p class="location-item-label" data-i18n="hours_label">Opening Hours</p>
+          <p class="location-item-value" data-i18n="hours_val">Mon – Sat · 9:00 – 20:00</p>
+          <p class="location-item-sub" data-i18n="hours_sub">Sunday by appointment only</p>
+        </div>
+        <div class="location-item reveal">
+          <p class="location-item-label">Contact</p>
+          <p class="location-item-value">
+            <a href="tel:+420777000000" style="color:inherit;text-decoration:none;">+420 777 000 000</a>
+          </p>
+          <p class="location-item-sub">
+            <a href="mailto:hello@thelittlesalon.cz" style="color:inherit;text-decoration:none;">hello@thelittlesalon.cz</a>
+          </p>
+        </div>
+        <div class="location-item reveal">
+          <p class="location-item-label">Book Online</p>
+          <p class="location-item-value" style="font-size:1rem;">Instagram DM or phone</p>
+          <p class="location-item-sub">@thelittlesalon.prague</p>
+        </div>
+      </div>
+
+      <div class="map-container reveal">
+        <div class="map-overlay-label">Slezská 844/23 · Vinohrady</div>
+        <iframe
+          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2560.6!2d14.4399!3d50.0765!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x470b94b0c3c3b3b3%3A0x0!2sSlez%C5%A1k%C3%A1+844%2F23%2C+130+00+Praha+3!5e0!3m2!1sen!2scz!4v1700000000000!5m2!1sen!2scz"
+          allowfullscreen=""
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          title="The Little Salon Praha location">
+        </iframe>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <span class="footer-brand">The Little Salon Praha</span>
+      <p class="footer-tagline">"Where precision meets artistry,<br/>detail by detail."</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/thelittlesalon.prague" target="_blank" class="social-link" aria-label="Instagram">IG</a>
+        <a href="#" class="social-link" aria-label="Facebook">FB</a>
+        <a href="#" class="social-link" aria-label="TikTok">TK</a>
+      </div>
+    </div>
+    <div>
+      <p class="footer-col-title">Services</p>
+      <ul class="footer-links">
+        <li><a href="#services">Nail Architecture</a></li>
+        <li><a href="#services">Lash Extensions</a></li>
+        <li><a href="#services">Lash Lift & Tint</a></li>
+        <li><a href="#services">Brow Mapping</a></li>
+        <li><a href="#services">Brow Lamination</a></li>
+        <li><a href="#services">Full Packages</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="footer-col-title">Studio</p>
+      <ul class="footer-links">
+        <li><a href="#specialists">Our Team</a></li>
+        <li><a href="#location">Location</a></li>
+        <li><a href="#">Gallery</a></li>
+        <li><a href="#">Gift Cards</a></li>
+        <li><a href="#">FAQ</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="footer-col-title">Visit</p>
+      <ul class="footer-links">
+        <li><a href="#">Slezská 844/23</a></li>
+        <li><a href="#">Praha 3, Vinohrady</a></li>
+        <li><a href="tel:+420777000000">+420 777 000 000</a></li>
+        <li><a href="mailto:hello@thelittlesalon.cz">hello@thelittlesalon.cz</a></li>
+        <li><a href="#">Instagram DM</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p class="footer-copy">© 2025 The Little Salon Praha. All rights reserved.</p>
+    <p class="footer-prague">Praha · Vinohrady · Slezská 23</p>
+  </div>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- JAVASCRIPT -->
+<script>
+(function() {
+"use strict";
+
+// ─── LANGUAGE DICTIONARY ─────────────────────────────────────────────
+const i18n = {
+  en: {
+    nail_title: "Bespoke Nail Architecture",
+    nail_desc: "Every set is a precisely engineered composition. We analyze nail structure, curvature and lifestyle to design a bespoke silhouette — from razor-edge stilettos to sculpted squovals. Hard gel, acrygel and polygel extensions built with architectural precision and finished to a flawless mirror edge.",
+    nail_price: "From 1,400 CZK · 90–150 min",
+    lash_title: "Lash Lamination & Art",
+    lash_desc: "Russian volume, classic lash extensions and lash lift crafted with surgical precision. Each lash is placed individually to match your eye shape, creating a custom curl, depth and drama that lasts.",
+    lash_price: "From 900 CZK · 60–120 min",
+    brow_title: "Premium Brow Mapping",
+    brow_desc: "Facial geometry analysis leads every brow session. We map the ideal arch using golden-ratio measurements, then laminate, tint, and shape into a frame that elevates the entire face.",
+    brow_price: "From 650 CZK · 45–75 min",
+    combo_title: "Full Glam Packages",
+    combo_desc: "Combine nails, lashes and brows into a curated full-look session. The ultimate studio experience — tea, music and complete transformation under one boutique roof.",
+    combo_price: "From 2,400 CZK · Full day",
+    art_title: "Nail Art & Embellishment",
+    art_desc: "Freehand painting, chrome powders, foils, Swarovski crystals and 3D sculpted elements. Seasonal collections and bespoke art commissions welcome.",
+    art_price: "From 200 CZK / nail",
+    spec1_role: "Lead Nail Architect · Founder",
+    spec1_bio: "With over 8 years in bespoke nail sculpture, Kristýna founded The Little Salon as a response to the city's lack of true precision nail artistry. Trained in Seoul and Milan, she brings a sharp architectural sensibility to every set she builds.",
+    spec2_role: "Senior Lash Technician",
+    spec2_bio: "Anna specializes in Russian volume and mega-volume lash sets with a trademark soft fan technique that creates maximum density without weight. Six years of lash artistry refined across Prague and Vienna studios.",
+    spec3_role: "Brow Mapping Specialist",
+    spec3_bio: "Martina's approach to brows is deeply analytical — she uses geometric face mapping and golden-ratio principles to design arches that balance and elevate each client's unique structure.",
+    hours_label: "Opening Hours",
+    hours_val: "Mon – Sat · 9:00 – 20:00",
+    hours_sub: "Sunday by appointment only"
+  },
+  cz: {
+    nail_title: "Architektura nehtů na míru",
+    nail_desc: "Každá sada je přesně navržená kompozice. Analyzujeme strukturu, křivku a životní styl, abychom navrhli siluetu šitou na míru — od ostrých stilet po tvarované squovaly. Tvrdý gel, acrygel a polygel s architektonickou přesností a dokonalým zrcadlovým okrajem.",
+    nail_price: "Od 1 400 Kč · 90–150 min",
+    lash_title: "Laminace a design řas",
+    lash_desc: "Ruský objem, klasické prodloužení řas a lifting s chirurgickou přesností. Každá řasa je umístěna individuálně podle tvaru oka, čímž vzniká jedinečný oblouk, hloubka a dramatický efekt.",
+    lash_price: "Od 900 Kč · 60–120 min",
+    brow_title: "Prémiové mapování obočí",
+    brow_desc: "Každou proceduru obočí předchází analýza geometrie obličeje. Ideální oblouk mapujeme pomocí zlatého řezu, poté laminujeme, barvíme a tvarujeme v rámec, který povznáší celý obličej.",
+    brow_price: "Od 650 Kč · 45–75 min",
+    combo_title: "Kompletní glamour balíčky",
+    combo_desc: "Spojte nehty, řasy a obočí do jednoho kurátorského sezení. Ultimátní studiový zážitek — čaj, hudba a úplná proměna pod jednou butikovou střechou.",
+    combo_price: "Od 2 400 Kč · Celý den",
+    art_title: "Nail art a zdobení",
+    art_desc: "Malba od ruky, chromové prášky, fólie, krystaly Swarovski a 3D plastické prvky. Vítáme sezónní kolekce i zakázkové umělecké zákazky.",
+    art_price: "Od 200 Kč / nehet",
+    spec1_role: "Hlavní architektka nehtů · Zakladatelka",
+    spec1_bio: "Kristýna, s více než 8 lety zkušeností v nehtovém sochařství, založila The Little Salon jako odpověď na nedostatek skutečné precizní nehtové umělecké práce ve městě. Školena v Soulu a Miláně.",
+    spec2_role: "Senior technička řas",
+    spec2_bio: "Anna se specializuje na ruský objem a mega-volume sety s charakteristickou technikou měkkého vějíře. Šest let zkušeností ve studiích v Praze a Vídni.",
+    spec3_role: "Specialistka na mapování obočí",
+    spec3_bio: "Martinřin přístup k obočí je hluboce analytický — využívá geometrické mapování obličeje a principy zlatého řezu k navrhnutí oblouků, které vyvažují a povznášejí strukturu každého klienta.",
+    hours_label: "Otevírací doba",
+    hours_val: "Po – So · 9:00 – 20:00",
+    hours_sub: "Neděle pouze na objednávku"
+  },
+  ru: {
+    nail_title: "Архитектура ногтей на заказ",
+    nail_desc: "Каждый сет — это точно выверенная композиция. Мы анализируем структуру ногтя, кривизну и образ жизни, чтобы создать силуэт на заказ — от острых стилетов до скульптурных сквоувалов. Твёрдый гель, акригель и полигель с архитектурной точностью и безупречным зеркальным краем.",
+    nail_price: "От 1 400 CZK · 90–150 мин",
+    lash_title: "Ламинирование и арт ресниц",
+    lash_desc: "Русский объём, классическое наращивание и ламинирование ресниц с хирургической точностью. Каждая ресница укладывается индивидуально под форму глаза — уникальный изгиб, глубина и выразительность на долгое время.",
+    lash_price: "От 900 CZK · 60–120 мин",
+    brow_title: "Премиум-картирование бровей",
+    brow_desc: "Каждую процедуру предваряет анализ геометрии лица. Идеальную дугу мы строим по принципам золотого сечения, затем ламинируем, тонируем и оформляем в раму, преображающую всё лицо.",
+    brow_price: "От 650 CZK · 45–75 мин",
+    combo_title: "Пакеты полного преображения",
+    combo_desc: "Объедините ногти, ресницы и брови в одно кураторское посещение. Максимальный студийный опыт — чай, музыка и полная трансформация под одной бутиковой крышей.",
+    combo_price: "От 2 400 CZK · Полный день",
+    art_title: "Nail-арт и украшения",
+    art_desc: "Роспись от руки, хромовые пудры, фольга, кристаллы Swarovski и 3D-скульптурные элементы. Приветствуются сезонные коллекции и индивидуальные заказы.",
+    art_price: "От 200 CZK / ноготь",
+    spec1_role: "Главный архитектор ногтей · Основатель",
+    spec1_bio: "Кристина с более чем 8 годами опыта в ногтевой скульптуре основала The Little Salon в ответ на нехватку подлинного прецизионного nail-искусства в городе. Обучалась в Сеуле и Милане.",
+    spec2_role: "Старший техник по ресницам",
+    spec2_bio: "Анна специализируется на русском объёме и мега-volume с авторской техникой мягкого веера, создающей максимальную плотность без утяжеления. Шесть лет опыта в студиях Праги и Вены.",
+    spec3_role: "Специалист по картированию бровей",
+    spec3_bio: "Мартина подходит к бровям с глубоким аналитизмом — она использует геометрическое картирование лица и принципы золотого сечения для создания арок, гармонизирующих уникальную структуру каждого клиента.",
+    hours_label: "Часы работы",
+    hours_val: "Пн – Сб · 9:00 – 20:00",
+    hours_sub: "Воскресенье только по записи"
+  }
+};
+
+let currentLang = 'en';
+
+function applyLang(lang) {
+  currentLang = lang;
+  const dict = i18n[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key]) el.textContent = dict[key];
+  });
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.lang === lang);
+  });
+}
+
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => applyLang(btn.dataset.lang));
+});
+
+// ─── NAVBAR SCROLL ───────────────────────────────────────────────────
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll', () => {
+  navbar.classList.toggle('scrolled', window.scrollY > 50);
+}, { passive: true });
+
+// ─── THREE.JS SETUP ──────────────────────────────────────────────────
+const container = document.getElementById('canvas-container');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x000000, 0);
+renderer.outputEncoding = THREE.sRGBEncoding;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 0, 4.6);
+
+// Geometry
+const geometry = new THREE.TorusKnotGeometry(1.2, 0.32, 180, 24, 2, 3);
+
+// Material: liquid rose-gold satin nacre
+const material = new THREE.MeshStandardMaterial({
+  color: 0xe6bda2,
+  metalness: 1.0,
+  roughness: 0.03
+});
+
+const mesh = new THREE.Mesh(geometry, material);
+mesh.position.set(0, 0, 0);
+scene.add(mesh);
+
+// Lights
+const dirLight1 = new THREE.DirectionalLight(0xffffff, 5.5);
+dirLight1.position.set(6, 6, 6);
+scene.add(dirLight1);
+
+const dirLight2 = new THREE.DirectionalLight(0xffb6c1, 3.5);
+dirLight2.position.set(-6, -2, -4);
+scene.add(dirLight2);
+
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+scene.add(ambientLight);
+
+// Accent rim light (warm gold)
+const rimLight = new THREE.PointLight(0xd4a96a, 2.0, 12);
+rimLight.position.set(0, 3, -3);
+scene.add(rimLight);
+
+// Mouse tracking
+let targetRotX = 0, targetRotY = 0;
+let currentRotX = 0, currentRotY = 0;
+let mouseX = 0, mouseY = 0;
+
+document.addEventListener('mousemove', (e) => {
+  mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+  mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+});
+
+// Camera z for scroll
+let cameraTargetZ = 4.6;
+let wireframeActive = false;
+let meshVisible = true;
+let meshOpacity = 1.0;
+
+// ─── PARTICLE SYSTEM (2D canvas) ─────────────────────────────────────
+const pCanvas = document.getElementById('particle-canvas');
+const pCtx = pCanvas.getContext('2d');
+pCanvas.width = window.innerWidth;
+pCanvas.height = window.innerHeight;
+
+const PARTICLE_COUNT = 2800;
+const particles = [];
+
+function resetParticle(p, randomize) {
+  if (randomize) {
+    p.x = Math.random() * pCanvas.width;
+    p.y = Math.random() * pCanvas.height;
+  }
+  p.ox = p.x; // origin
+  p.oy = p.y;
+  p.vx = (Math.random() * 1.2 + 0.4);
+  p.vy = -(Math.random() * 1.2 + 0.4);
+  p.speed = Math.random() * 1.8 + 0.6;
+  p.alpha = Math.random() * 0.7 + 0.15;
+  p.life = 0;
+  p.maxLife = Math.random() * 220 + 80;
+  p.len = Math.random() * 38 + 12;
+  p.r = Math.random() * 180 + 40;
+  p.g = Math.random() * 90 + 90;
+  p.b = Math.random() * 80 + 60;
+}
+
+for (let i = 0; i < PARTICLE_COUNT; i++) {
+  const p = { x: 0, y: 0, ox: 0, oy: 0, vx: 0, vy: 0, speed: 0, alpha: 0, life: 0, maxLife: 0, len: 0, r: 0, g: 0, b: 0 };
+  p.x = Math.random() * window.innerWidth;
+  p.y = Math.random() * window.innerHeight;
+  resetParticle(p, false);
+  particles.push(p);
+}
+
+let particleActive = false;
+let particleOpacity = 0;
+
+function drawParticles() {
+  pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+  if (!particleActive) return;
+
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    p.life++;
+    p.x += p.vx * p.speed;
+    p.y += p.vy * p.speed;
+
+    if (p.life > p.maxLife || p.x > pCanvas.width + 60 || p.y < -60) {
+      p.x = Math.random() * pCanvas.width * 0.6;
+      p.y = pCanvas.height * 0.3 + Math.random() * pCanvas.height * 0.7;
+      resetParticle(p, false);
+    }
+
+    const lifeRatio = p.life / p.maxLife;
+    const fade = lifeRatio < 0.15 ? lifeRatio / 0.15 : lifeRatio > 0.8 ? (1 - lifeRatio) / 0.2 : 1;
+    const a = p.alpha * fade * particleOpacity;
+
+    const angle = Math.atan2(p.vy, p.vx);
+    const ex = p.x + Math.cos(angle) * p.len;
+    const ey = p.y + Math.sin(angle) * p.len;
+
+    pCtx.beginPath();
+    pCtx.moveTo(p.x, p.y);
+    pCtx.lineTo(ex, ey);
+    pCtx.strokeStyle = `rgba(${p.r},${p.g},${p.b},${a})`;
+    pCtx.lineWidth = Math.random() * 0.8 + 0.3;
+    pCtx.stroke();
+  }
+}
+
+// ─── DATA PULSE ANIMATION ─────────────────────────────────────────────
+const pulseEls = document.querySelectorAll('.data-pulse');
+let pulseActive = false;
+
+function firePulse(el, delay) {
+  const startX = Math.random() * window.innerWidth * 0.5;
+  const startY = Math.random() * window.innerHeight * 0.5 + window.innerHeight * 0.3;
+  el.style.left = startX + 'px';
+  el.style.top = startY + 'px';
+  el.style.transform = 'rotate(-45deg)';
+  gsap.killTweensOf(el);
+  gsap.fromTo(el,
+    { opacity: 0, x: 0, y: 0 },
+    {
+      opacity: 0.65, x: window.innerWidth * 0.7, y: -window.innerHeight * 0.7,
+      duration: 2.8 + Math.random() * 1.5,
+      delay: delay,
+      ease: 'power1.in',
+      onComplete: () => {
+        if (pulseActive) firePulse(el, Math.random() * 1.5);
+        else gsap.set(el, { opacity: 0 });
+      }
+    }
+  );
+}
+
+function startPulses() {
+  pulseActive = true;
+  pulseEls.forEach((el, i) => firePulse(el, i * 0.42));
+}
+
+function stopPulses() {
+  pulseActive = false;
+  pulseEls.forEach(el => gsap.to(el, { opacity: 0, duration: 0.6 }));
+}
+
+// ─── GSAP SCROLL TRIGGERS ─────────────────────────────────────────────
+gsap.registerPlugin(ScrollTrigger);
+
+// Hero intro animation
+gsap.timeline({ delay: 0.3 })
+  .to('#hero-eyebrow', { opacity: 1, y: 0, duration: 1.1, ease: 'power3.out' })
+  .to('#hero-title', { opacity: 1, y: 0, duration: 1.3, ease: 'power3.out' }, '-=0.7')
+  .to('#hero-sub', { opacity: 1, y: 0, duration: 1.0, ease: 'power3.out' }, '-=0.8')
+  .to('#hero-cta', { opacity: 1, y: 0, duration: 0.9, ease: 'power3.out' }, '-=0.6')
+  .to('#scroll-indicator', { opacity: 1, duration: 0.8 }, '-=0.3');
+
+// Camera zoom on hero scroll out
+ScrollTrigger.create({
+  trigger: '#hero',
+  start: 'top top',
+  end: 'bottom top',
+  scrub: 1.5,
+  onUpdate: (self) => {
+    cameraTargetZ = 4.6 - self.progress * 1.8;
+    // Fade mesh slightly as zoom in
+    meshOpacity = 1.0 - self.progress * 0.2;
+  }
+});
+
+// Services: activate wireframe + particles
+ScrollTrigger.create({
+  trigger: '#services',
+  start: 'top 65%',
+  end: 'bottom 20%',
+  onEnter: () => {
+    // Wireframe on
+    material.wireframe = true;
+    particleActive = true;
+    gsap.to('#particle-canvas', { opacity: 1, duration: 0.8 });
+    gsap.to('#matrix-overlay', { opacity: 1, duration: 0.6 });
+    startPulses();
+    // Bento slides diagonally
+    gsap.to('#bento-grid', {
+      x: '0vw', y: '0vh', opacity: 1,
+      duration: 0.01
+    });
+  },
+  onLeave: () => {
+    // Re-assemble
+    material.wireframe = false;
+    particleActive = false;
+    gsap.to('#particle-canvas', { opacity: 0, duration: 1.2 });
+    gsap.to('#matrix-overlay', { opacity: 0, duration: 0.8 });
+    stopPulses();
+    cameraTargetZ = 4.6;
+    meshOpacity = 1.0;
+  },
+  onEnterBack: () => {
+    material.wireframe = true;
+    particleActive = true;
+    gsap.to('#particle-canvas', { opacity: 1, duration: 0.8 });
+    gsap.to('#matrix-overlay', { opacity: 1, duration: 0.6 });
+    startPulses();
+  },
+  onLeaveBack: () => {
+    material.wireframe = false;
+    particleActive = false;
+    gsap.to('#particle-canvas', { opacity: 0, duration: 1.2 });
+    gsap.to('#matrix-overlay', { opacity: 0, duration: 0.8 });
+    stopPulses();
+  }
+});
+
+// Bento pinned diagonal slide
+ScrollTrigger.create({
+  trigger: '#services',
+  start: 'top top',
+  end: '+=80%',
+  pin: false, // we don't pin the whole section
+  scrub: 1.2,
+  onUpdate: (self) => {
+    if (self.progress > 0.5 && self.progress < 0.85) {
+      gsap.set('#bento-wrapper', {
+        x: (self.progress - 0.5) * 200 + 'vw',
+        y: -(self.progress - 0.5) * 200 + 'vh'
+      });
+    } else if (self.progress <= 0.5) {
+      gsap.set('#bento-wrapper', { x: 0, y: 0 });
+    } else {
+      gsap.set('#bento-wrapper', { x: '70vw', y: '-70vh' });
+    }
+  },
+  onLeave: () => {
+    gsap.set('#bento-wrapper', { x: 0, y: 0 });
+  },
+  onLeaveBack: () => {
+    gsap.set('#bento-wrapper', { x: 0, y: 0 });
+  }
+});
+
+// Reveal on scroll
+document.querySelectorAll('.reveal').forEach((el) => {
+  gsap.fromTo(el, { opacity: 0, y: 32 }, {
+    opacity: 1, y: 0,
+    duration: 1.0,
+    ease: 'power3.out',
+    scrollTrigger: {
+      trigger: el,
+      start: 'top 88%',
+      toggleActions: 'play none none reverse'
+    }
+  });
+});
+
+// ─── BENTO TILT ───────────────────────────────────────────────────────
+document.querySelectorAll('[data-tilt]').forEach(card => {
+  card.addEventListener('mousemove', (e) => {
+    const rect = card.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    card.style.transform = `perspective(800px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) scale(1.02)`;
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
+  });
+});
+
+// ─── THREE.JS ANIMATE LOOP ────────────────────────────────────────────
+let frame = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  frame++;
+
+  // Mouse → rotation with fluid damping
+  targetRotY = mouseX * 0.55;
+  targetRotX = mouseY * 0.35;
+
+  currentRotX = THREE.MathUtils.lerp(currentRotX, targetRotX, 0.05);
+  currentRotY = THREE.MathUtils.lerp(currentRotY, targetRotY, 0.05);
+
+  mesh.rotation.x = currentRotX + frame * 0.0025;
+  mesh.rotation.y = currentRotY + frame * 0.004;
+
+  // Camera z lerp
+  camera.position.z = THREE.MathUtils.lerp(camera.position.z, cameraTargetZ, 0.04);
+
+  // Rim light orbit
+  rimLight.position.x = Math.sin(frame * 0.012) * 4;
+  rimLight.position.y = Math.cos(frame * 0.009) * 3;
+
+  // Wireframe emissive pulse
+  if (wireframeActive || material.wireframe) {
+    const pulse = Math.sin(frame * 0.07) * 0.5 + 0.5;
+    material.color.setRGB(
+      0.9 + pulse * 0.1,
+      0.6 + pulse * 0.15,
+      0.55 + pulse * 0.1
+    );
+  } else {
+    material.color.setHex(0xe6bda2);
+  }
+
+  drawParticles();
+  renderer.render(scene, camera);
+}
+animate();
+
+// ─── RESIZE ───────────────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  pCanvas.width = window.innerWidth;
+  pCanvas.height = window.innerHeight;
+}, { passive: true });
+
+})();
+</script>
+</body>
+</html>
